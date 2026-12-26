@@ -1,11 +1,11 @@
 {
-  "registry": "staging",
+  "registry": "planops",
   "name": "ChatGPT plan staging",
-  "publicKey": "8y45Ni85JKxSSfnUSvPV0dzwUdx1I32F9b59uPtXh+8=",
+  "publicKey": "1A2/h+Ji3aWLJ8qwMBrcGMprTm/RWs7FclZP6PGdqYE=",
   "plugins": [
     {
-      "id": "aiplan",
-      "name": "ChatGPT Plan (staging)",
+      "id": "planops",
+      "name": "ChatGPT Plan Ops (staging)",
       "author": "Termix contributors (unofficial build)",
       "description": "An AI assistant that reads your setup and proposes changes for you to approve.",
       "versions": [
@@ -33,12 +33,13 @@
             "process:spawn",
             "operations:invoke",
             "network:sockets",
-            "files:own"
+            "files:own",
+            "operations:provide"
           ],
-          "size": 3807504,
-          "url": "https://raw.githubusercontent.com/bmanhuge/termix-ai-chatgpt/51306b8b78a1d7c109aebca6424c17660cd0611e/staging/aiplan-1.4.6.tmxplug",
-          "sha256": "da455ca31c4e5d4cb21444be5db145e4cd51070c365fff15857d25c26f8c739f",
-          "signature": "jT819DmuQ2S67+GMkq9lpC0/k5bnieg889OnnJbWKFWBLaOPQfgcESn8soJU53eiCBBDOvPGJ5yMt4UWjKqGBQ=="
+          "size": 3814667,
+          "url": "https://raw.githubusercontent.com/bmanhuge/termix-ai-chatgpt/feat/chatgpt-plan/staging/planops-1.4.6.tmxplug",
+          "sha256": "cdd90d2fc913f23254842ffef5550da764a9fbc95982e65b67bacc8df0dcedff",
+          "signature": "y07J2eRHtKVkAa5upxkrVX7Sq+/gjM9YAn02+oKYY9QY8ze35zUqsCGK8NzYNkH/Luu9ID1XYrwfqH70ew4aDQ=="
         }
       ]
     }

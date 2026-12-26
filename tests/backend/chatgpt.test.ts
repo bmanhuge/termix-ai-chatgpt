@@ -1,3 +1,10 @@
+import { forwardCodex } from "../../src/backend/chatgpt/codex.js";
+import { createSessions } from "../../src/backend/chatgpt/session.js";
+import {
+  automationDefinition,
+  PRESETS,
+} from "../../src/backend/tasks/presets.js";
+import type { AiTasksV1 } from "../../src/backend/tasks/types.js";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -176,7 +183,12 @@ beforeEach(async () => {
     dataDir: dir,
     services: { "terminal.history": { list: async () => [] } },
     fetch: remote,
-    permissions: [...ALL_PERMISSIONS, "hosts.create", "ai.ops.use"],
+    permissions: [
+      ...ALL_PERMISSIONS,
+      "hosts.create",
+      "ai.ops.use",
+      "ai.agents",
+    ],
   });
   await server.enableFor("user-1");
   await server.enableFor("user-2");
@@ -193,6 +205,115 @@ afterEach(async () => {
 });
 
 describe("ChatGPT plan", () => {
+  it("runs a selected plan investigation with the owner session and stops on sign-out", async () => {
+    await login();
+    await patch({ defaultModel: "example" });
+    const saved = await server.request("PUT", "/tasks/preferences", {
+      body: { providerId: id },
+      headers,
+    });
+    expect(saved.status).toBe(200);
+    const service = server.mock.services.get("ai.tasks") as AiTasksV1;
+    const run = () =>
+      server.mock.actAs("user-1", () =>
+        service.run({
+          automationId: 42,
+          automationRunId: 1,
+          hostIds: [1],
+          title: "Test",
+          runbook: "Inspect",
+          autonomy: "report",
+          trigger: { kind: "schedule", summary: "Test", vars: {} },
+          dryRun: false,
+          deadlineAt: Date.now() + 120000,
+        }),
+      );
+    responses.push(
+      sse({ type: "response.output_text.delta", delta: "Healthy" }, completed),
+    );
+    const report = await run();
+    expect(report.status, report.summary).toBe("reported");
+    expect(requests[0]).toMatchObject({
+      model: "example",
+      store: false,
+      stream: true,
+    });
+    if (server.mock.ctx.pluginId !== "ai") {
+      const operation = server.mock.operationHandlers.get(
+        "planops.investigate",
+      )!;
+      const investigate = (dryRun: boolean) =>
+        server.mock.actAs("user-1", async () =>
+          operation.run(
+            {
+              runbook: "Inspect",
+              automationId: "43",
+              runId: "2",
+              triggerKind: "host_status",
+            },
+            {
+              dryRun,
+              hostId: 1,
+              runId: "test",
+              signal: new AbortController().signal,
+              log: () => {},
+            },
+          ),
+        );
+      expect((await investigate(true)).changed).toBe(false);
+      expect(requests).toHaveLength(1);
+      responses.push(
+        sse(
+          { type: "response.output_text.delta", delta: "Healthy" },
+          completed,
+        ),
+      );
+      expect((await investigate(false)).changed).toBe(true);
+      expect(requests).toHaveLength(2);
+    }
+    const sent = requests.length;
+    await manage("logout");
+    expect((await run()).status).toBe("failed");
+    expect(requests).toHaveLength(sent);
+  });
+  it("routes staging presets to the dedicated operation", () => {
+    const def = automationDefinition(PRESETS[0], "test", "Test", "planops");
+    expect(def.steps[0]).toMatchObject({
+      type: "operation",
+      actionId: "planops.investigate",
+      input: { automationId: "{{run.automationId}}" },
+    });
+  });
+  it("restricts remote Codex to the selected model and stateless Responses", async () => {
+    await login();
+    const repo = await createAiRepository(server.mock.ctx);
+    await server.mock.actAs("user-1", async () => {
+      const config = createSessions(server.mock.ctx, repo)("user-1", id).config(
+        true,
+      );
+      const send = (path: string, model: string) =>
+        forwardCodex(
+          config,
+          "example",
+          path,
+          "POST",
+          JSON.stringify({
+            input: [],
+            model,
+            store: true,
+            metadata: { ignored: true },
+          }),
+          new AbortController().signal,
+        );
+      await expect(send("/chat/completions", "example")).rejects.toThrow();
+      await expect(send("/responses", "other")).rejects.toThrow();
+      expect((await send("/responses", "example")).ok).toBe(true);
+      expect(requests).toEqual([
+        { model: "example", input: [], store: false, stream: true },
+      ]);
+    });
+  });
+
   it("renews an invalid code with fresh PKCE and the issued client", async () => {
     remote
       .mockResolvedValueOnce(json({ issuer, jwks_uri: issuer + "/keys" }))
@@ -621,24 +742,35 @@ describe("ChatGPT plan", () => {
     await chat();
     expect(requests).toHaveLength(5);
   });
-  it("keeps plan spending out of automation, agent, key and implicit paths", async () => {
+  it("requires explicit plan selection and isolates keys and incompatible agents", async () => {
     await login();
     await patch({ defaultModel: "example" });
     const repo = await createAiRepository(server.mock.ctx);
     expect(
-      await resolveProvider(repo, "user-1", { providerId: id, model: null }),
+      await resolveProvider(repo, "user-1", { providerId: null, model: null }),
     ).toBeNull();
     expect(
       (await repo.findProviderWithSecret(id, "user-1"))?.apiKey,
     ).toBeNull();
-    expect(compatible("codex", "chatgpt")).toBe(false);
+    const rejected = await server.request("POST", "/agents", {
+      body: {
+        agent: "codex",
+        hostId: 1,
+        cwd: "/tmp",
+        providerId: id,
+        model: "example",
+      },
+    });
+    expect(rejected.body.error).toContain("signed-in browser");
+    expect(compatible("codex", "chatgpt")).toBe(true);
+    expect(compatible("claude", "chatgpt")).toBe(false);
     expect(
       (
         await server.request("PUT", "/tasks/preferences", {
           body: { providerId: id },
         })
       ).status,
-    ).toBe(404);
+    ).toBe(403);
     expect(
       (
         await server.request("POST", "/ops/chat", {

@@ -118,10 +118,14 @@ function PreferencesRow() {
   const options = [
     { value: "", label: t("autoOps.providerDefault") },
     ...providers
-      .filter((p) => p.providerType !== "chatgpt")
+      .filter((p) => p.enabled)
       .map((provider) => ({
         value: String(provider.id),
-        label: provider.label,
+        label:
+          provider.label +
+          (provider.providerType === "chatgpt"
+            ? " · ChatGPT plan (unattended)"
+            : ""),
       })),
   ];
   return (
@@ -130,7 +134,7 @@ function PreferencesRow() {
         label={t("autoOps.provider")}
         value={preferences.providerId ? String(preferences.providerId) : ""}
         onChange={(value) =>
-          void save({ providerId: value ? Number(value) : null })
+          void save({ providerId: value ? Number(value) : null, model: null })
         }
         options={options}
       />
@@ -142,7 +146,10 @@ function PreferencesRow() {
       />
       <div className="col-span-2 flex items-center gap-3">
         <p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
-          {t("autoOps.preferencesHint")}
+          <span>{t("autoOps.preferencesHint")}</span>{" "}
+          {providers.some((p) => p.providerType === "chatgpt") && (
+            <span>{t("plan.automation")}</span>
+          )}
         </p>
         <Button
           size="sm"

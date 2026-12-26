@@ -1,3 +1,4 @@
+import type { Sessions } from "../chatgpt/session.js";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
@@ -47,6 +48,7 @@ export type StopReason =
 export type RunningTasks = Map<number, (reason: StopReason) => void>;
 
 export interface TaskRunnerDeps {
+  sessions: Sessions;
   ctx: PluginContext;
   repository: AiRepository;
   tasks: TaskRepository;
@@ -124,15 +126,22 @@ export async function resolveProvider(
   userId: string,
   preferred: { providerId: number | null; model: string | null },
 ): Promise<{ provider: AiProviderWithSecret; model: string } | null> {
-  const candidates = (await repository.listProviders(userId)).filter(
-    (provider) => provider.enabled,
-  );
-  if (
-    candidates.some(
-      (p) => p.id === preferred.providerId && p.providerType === "chatgpt",
-    )
-  )
-    return null;
+  const all = await repository.listProviders(userId);
+  // Never infer plan consent or switch the billing path after a failed selection.
+  const selected = all.find((p) => p.id === preferred.providerId);
+  if (preferred.providerId && !selected) return null;
+  if (selected?.providerType === "chatgpt") {
+    const model = preferred.model || selected.defaultModel;
+    if (!selected.enabled || !model) return null;
+    const provider = await repository.findProviderWithSecret(
+      selected.id,
+      userId,
+    );
+    return provider?.enabled && provider.providerType === "chatgpt"
+      ? { provider, model }
+      : null;
+  }
+  const candidates = all.filter((p) => p.enabled);
   const ordered = [
     ...candidates.filter((provider) => provider.id === preferred.providerId),
     ...candidates.filter((provider) => provider.id !== preferred.providerId),
@@ -314,7 +323,8 @@ export async function runTask(
   };
 
   const opsLimits = await readOpsLimits(ctx.settings);
-  const cli = ownerCli(ctx, userId, task.id);
+  const subscription = provider.providerType === "chatgpt";
+  const cli = subscription ? null : ownerCli(ctx, userId, task.id);
   const session: TaskToolSession = {
     targets: allowed,
     limits: opsLimits,
@@ -367,7 +377,9 @@ export async function runTask(
   let lastText = "";
   let lastError: string | null = null;
   try {
-    const config = await providerConfig(ctx, provider);
+    const config = subscription
+      ? deps.sessions(userId, provider.id).config(true)
+      : await providerConfig(ctx, provider);
     const plan = await contextPlanFor(
       deps.modelInfo,
       provider,
@@ -388,10 +400,12 @@ export async function runTask(
         deps: deps.toolDeps,
       },
       tools: createTaskTools(session),
-      signal: controller.signal,
+      signal: config.planSignal
+        ? AbortSignal.any([controller.signal, config.planSignal])
+        : controller.signal,
       contextWindow: plan.contextWindow,
       contextBudget: plan.budget,
-      compactAt: plan.compactAt,
+      compactAt: subscription ? undefined : plan.compactAt,
       onUsage,
       source: "task",
     })) {

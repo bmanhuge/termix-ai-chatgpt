@@ -49,7 +49,7 @@ export function relayFor(origin, ticket) {
       /^[\w-]{43}$/.test(ticket),
   );
   const url = new URL(
-    base.pathname.replace(/\/$/, "") + "/plugin-api/aiplan/chatgpt/relay",
+    base.pathname.replace(/\/$/, "") + "/plugin-api/planops/chatgpt/relay",
     base.origin,
   );
   requireValid(url.origin === base.origin);

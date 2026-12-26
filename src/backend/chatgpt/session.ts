@@ -165,7 +165,7 @@ export function createSessions(ctx: PluginContext, repo: AiRepository) {
           check(record?.tokens?.enabled);
           await save({ ...record, paused: false });
         }),
-      config(interactive = false): ProviderConfig {
+      config(allowInference = false): ProviderConfig {
         let controller = running.get(id);
         if (!controller) {
           controller = new AbortController();
@@ -186,7 +186,7 @@ export function createSessions(ctx: PluginContext, repo: AiRepository) {
                 url === resource + "/responses" && init.method === "POST";
               check(
                 inference
-                  ? interactive
+                  ? allowInference
                   : url === resource + "/models" && init.method === "GET",
               );
               const signal = init.signal

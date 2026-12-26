@@ -52,6 +52,9 @@ export function NewSessionForm({
         : undefined;
   const notes = [
     t("agents.requirements"),
+    usable.some(
+      (p) => p.id === draft.providerId && p.providerType === "chatgpt",
+    ) && t("plan.agentUsage"),
     draft.agent === "codex" && t("agents.responsesRequired"),
     draft.agent === "pi" && t("agents.piPermissions"),
   ].filter(Boolean) as string[];
@@ -99,7 +102,9 @@ export function NewSessionForm({
             }}
             options={usable.map((p) => ({
               value: String(p.id),
-              label: p.label,
+              label:
+                p.label +
+                (p.providerType === "chatgpt" ? " · ChatGPT plan" : ""),
             }))}
           />
         </FieldPair>

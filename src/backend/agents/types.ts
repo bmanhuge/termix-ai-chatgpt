@@ -43,7 +43,7 @@ export interface AgentSession {
 export function compatible(agent: AgentKind, providerType: string): boolean {
   if (agent === "claude") return providerType === "anthropic";
   if (agent === "codex")
-    return ["openai", "openai_compatible"].includes(providerType);
+    return ["openai", "openai_compatible", "chatgpt"].includes(providerType);
   // Gemini works through Google's OpenAI-compatible endpoint.
   return [
     "openai",

@@ -20,7 +20,7 @@
 
 AI Assistant is one assistant, floating on every page or full screen in the AI tab, that manages Termix as you through the bundled Termix CLI. Beside a terminal it reads your setup and proposes changes for you to approve. It can also run coding agents on your SSH hosts.
 
-For an eligible subscription, see [ChatGPT plan setup and testing](docs/chatgpt.md). The preview is available in the interactive AI Assistant and uses approval cards for changes.
+For an eligible subscription, see [ChatGPT plan setup and testing](docs/chatgpt.md). The preview supports interactive chat, operator-selected Auto Ops tasks and remote Codex sessions. See [the staging build](STAGING.md) to run alongside the bundled assistant.
 
 Read the [docs](https://docs.termix.site/plugins/ai) to set it up and use it.
 

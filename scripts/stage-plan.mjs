@@ -27,7 +27,7 @@ assert(
   !fs.existsSync(out),
   "Move the existing staging directory before signing with a new key",
 );
-const id = "aiplan";
+const id = "planops";
 const build = fs.mkdtempSync(path.join(root, "fixture-"));
 const file = (name) => path.join(build, name);
 const read = (name) => fs.readFileSync(file(name), "utf8");
@@ -59,40 +59,76 @@ try {
   fs.symlinkSync(path.join(src, "node_modules"), file("node_modules"), "dir");
   const rename = (text) =>
     text
-      .replaceAll("/plugin-api/ai/", "/plugin-api/aiplan/")
-      .replaceAll("ai.hostImportNormalizer", "aiplan.hostImportNormalizer")
-      .replaceAll("ai.tasks", "aiplan.tasks")
-      .replaceAll("ai.manage_providers", "aiplan.manage_providers")
-      .replaceAll("ai.ops.use", "aiplan.ops.use")
-      .replaceAll("ai.services.use", "aiplan.services.use")
-      .replaceAll('ai.secrets.share"', 'aiplan.secrets.share"')
-      .replaceAll("ai.openWithContext", "aiplan.openWithContext")
-      .replaceAll("ai.toggleAssistant", "aiplan.toggleAssistant")
-      .replaceAll("ai.togglePanel", "aiplan.togglePanel")
-      .replaceAll('"ai-usage"', '"aiplan-usage"')
-      .replaceAll('"ai-agents"', '"aiplan-agents"')
-      .replaceAll('plugin:ai"', 'plugin:aiplan"')
-      .replaceAll("termix-ai:", "termix-aiplan:")
-      .replaceAll("aiProviders", "aiplanProviders")
-      .replaceAll('tab: "ai"', 'tab: "aiplan"')
-      .replaceAll('AI_TAB_ID = "ai"', 'AI_TAB_ID = "aiplan"')
+      .replaceAll("/plugin-api/ai/", "/plugin-api/planops/")
+      .replaceAll("ai.hostImportNormalizer", "planops.hostImportNormalizer")
+      .replaceAll("ai.tasks", "planops.tasks")
+      .replaceAll("ai.manage_providers", "planops.manage_providers")
+      .replaceAll("ai.ops.use", "planops.ops.use")
+      .replaceAll("ai.services.use", "planops.services.use")
+      .replaceAll('ai.secrets.share"', 'planops.secrets.share"')
+      .replaceAll("ai.openWithContext", "planops.openWithContext")
+      .replaceAll("ai.toggleAssistant", "planops.toggleAssistant")
+      .replaceAll("ai.togglePanel", "planops.togglePanel")
+      .replaceAll('"ai-usage"', '"planops-usage"')
+      .replaceAll('"ai-agents"', '"planops-agents"')
+      .replaceAll('plugin:ai"', 'plugin:planops"')
+      .replaceAll("termix-ai:", "termix-planops:")
+      .replaceAll("aiProviders", "planopsProviders")
+      .replaceAll('tab: "ai"', 'tab: "planops"')
+      .replaceAll('AI_TAB_ID = "ai"', 'AI_TAB_ID = "planops"')
       .replaceAll(
         'SIDE_PANEL_ID = "ai.assistant"',
-        'SIDE_PANEL_ID = "aiplan.assistant"',
+        'SIDE_PANEL_ID = "planops.assistant"',
       )
       .replaceAll(
         'COMPANION_ID = "assistant"',
-        'COMPANION_ID = "aiplan-assistant"',
+        'COMPANION_ID = "planops-assistant"',
       )
-      .replaceAll('id: "assistant",', 'id: "aiplan-assistant",')
-      .replaceAll('"ai_tasks_widget"', '"aiplan_tasks_widget"')
-      .replaceAll("?.ai?.", "?.aiplan?.")
-      .replaceAll("ai?: { enableAiAssistant", "aiplan?: { enableAiAssistant")
-      .replaceAll("ai?: { showPanel", "aiplan?: { showPanel")
-      .replaceAll("idx_ai_", "idx_aiplan_");
+      .replaceAll('id: "assistant",', 'id: "planops-assistant",')
+      .replaceAll('"ai_tasks_widget"', '"planops_tasks_widget"')
+      .replaceAll("?.ai?.", "?.planops?.")
+      .replaceAll("ai?: { enableAiAssistant", "planops?: { enableAiAssistant")
+      .replaceAll("ai?: { showPanel", "planops?: { showPanel")
+      .replaceAll("idx_ai_", "idx_planops_");
   const manifest = JSON.parse(rename(read("manifest.json")));
   manifest.id = id;
-  manifest.name = "ChatGPT Plan (staging)";
+  manifest.capabilities.push("operations:provide");
+  manifest.contributes.operations.actions = [
+    {
+      id: id + ".investigate",
+      titleKey: "plan.investigate",
+      scope: "host",
+      hostAccess: "connect",
+      risk: "change",
+      permission: "ops.use",
+      dryRun: "native",
+      timeoutMs: 3600000,
+      surfaces: {
+        automations: true,
+        assistant: false,
+        cli: false,
+        palette: false,
+        mcp: false,
+        mobile: false,
+      },
+      inputs: [
+        "runbook",
+        "title",
+        "autonomy",
+        "presetId",
+        "automationId",
+        "runId",
+        "triggerKind",
+        "seconds",
+      ].map((key) => ({
+        key,
+        labelKey: "plan." + key,
+        type: key === "runbook" ? "textarea" : "string",
+        required: key === "runbook",
+      })),
+    },
+  ];
+  manifest.name = "ChatGPT Plan Ops (staging)";
   manifest.repository = "https://github.com/bmanhuge/termix-ai-chatgpt";
   manifest.author = { name: "Termix contributors (unofficial build)" };
   for (const perm of manifest.contributes.permissions)
@@ -102,7 +138,7 @@ try {
       ["assetsDailyCollect", "assetsAnnotateAfterCollect"].includes(option.key)
     )
       option.default = false;
-    if (option.key === "autoOpsPaused") option.default = true;
+    if (option.key === "autoOpsPaused") option.default = false;
   }
   manifest.contributes.tabs[0].id = id;
   manifest.engine.termix = ">=26.12.0";
@@ -119,7 +155,7 @@ try {
   );
   transform("locales", /\.json$/, (body) => {
     const data = JSON.parse(body);
-    if (data.nav?.ai) data.nav.ai = "ChatGPT Plan";
+    if (data.nav?.ai) data.nav.ai = "ChatGPT Plan Ops";
     if (data.plugin?.name) data.plugin.name = manifest.name;
     return JSON.stringify(data, null, 2);
   });
@@ -139,11 +175,11 @@ try {
   transform("migrations", /\.sql$/, (sql) =>
     sql
       .replace(/^(?:ALTER TABLE .* RENAME TO .*|RENAME TABLE .*);$/gm, "")
-      .replaceAll("p_ai_", "p_aiplan_")
-      .replaceAll("idx_ai_", "idx_aiplan_")
+      .replaceAll("p_ai_", "p_planops_")
+      .replaceAll("idx_ai_", "idx_planops_")
       .replace(
         /(["`])ai_(providers|conversations|messages|proposals)(["`])/g,
-        "$1p_aiplan_$2$3",
+        "$1p_planops_$2$3",
       ),
   );
   write(
@@ -164,8 +200,9 @@ try {
     write(
       rel,
       rename(fs.readFileSync(path.join(src, rel), "utf8"))
-        .replaceAll('"ai.use"', '"aiplan.use"')
-        .replaceAll('"ai.apply_proposals"', '"aiplan.apply_proposals"'),
+        .replaceAll('"ai.agents"', '"planops.agents"')
+        .replaceAll('"ai.use"', '"planops.use"')
+        .replaceAll('"ai.apply_proposals"', '"planops.apply_proposals"'),
     );
   }
   run("npm", ["test", "--", "tests/backend/chatgpt.test.ts"]);
@@ -194,7 +231,7 @@ try {
     signature,
   };
   const index = {
-    registry: "staging",
+    registry: "planops",
     name: "ChatGPT plan staging",
     publicKey,
     plugins: [

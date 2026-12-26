@@ -1,3 +1,6 @@
+import type { Sessions } from "../chatgpt/session.js";
+import { browserSession } from "../chatgpt/routes.js";
+import { forwardCodex } from "../chatgpt/codex.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -83,6 +86,7 @@ export function registerAgentRoutes(
   repository: AiRepository,
   ctx: PluginContext,
   store: AgentStore,
+  sessions: Sessions,
 ): void {
   const live = new Map<string, Live>();
   const actor = () => ctx.currentActor() as string;
@@ -252,6 +256,11 @@ export function registerAgentRoutes(
     );
     if (!provider?.enabled || !compatible(s.agent, provider.providerType))
       throw Error("Provider protocol is not compatible with this agent");
+    if (provider.providerType === "chatgpt") {
+      const account = await sessions(s.userId, s.providerId).read();
+      if (!account?.tokens?.enabled || account.paused)
+        throw Error("Connect or resume ChatGPT in provider settings.");
+    }
     const connection = await ctx.ssh.connect<Client>(s.hostId, {
       purpose: "ai-agent",
       profile: "session",
@@ -324,15 +333,25 @@ export function registerAgentRoutes(
             headers["anthropic-version"] = "2023-06-01";
           } else if (current.apiKey)
             headers.authorization = `Bearer ${current.apiKey}`;
-          const response = await createProviderFetch(
-            ctx.fetch,
-            await readPrivateAllowlist(ctx.settings),
-          )(base.replace(/\/$/, "") + path, {
-            method: req.method,
-            headers,
-            body: body || undefined,
-            signal: controller.signal,
-          });
+          const response =
+            current.providerType === "chatgpt"
+              ? await forwardCodex(
+                  sessions(s.userId, s.providerId).config(true),
+                  s.model,
+                  path,
+                  req.method!,
+                  body,
+                  controller.signal,
+                )
+              : await createProviderFetch(
+                  ctx.fetch,
+                  await readPrivateAllowlist(ctx.settings),
+                )(base.replace(/\/$/, "") + path, {
+                  method: req.method,
+                  headers,
+                  body: body || undefined,
+                  signal: controller.signal,
+                });
           res.writeHead(response.status, {
             "Content-Type":
               response.headers.get("content-type") ?? "application/json",
@@ -503,6 +522,23 @@ export function registerAgentRoutes(
       const previous = id ? mutations.get(id) : undefined;
       const operation = (previous ?? Promise.resolve())
         .catch(() => undefined)
+        .then(async () => {
+          if (
+            req.method === "GET" ||
+            req.path.endsWith("/stop") ||
+            browserSession(req)
+          )
+            return;
+          const providerId = id
+            ? (await find(id)).providerId
+            : req.body?.providerId;
+          if (
+            providerId &&
+            (await repository.findProvider(providerId, actor()))
+              ?.providerType === "chatgpt"
+          )
+            throw Error("Use a signed-in browser for ChatGPT agents.");
+        })
         .then(() => fn(req, res));
       if (id) mutations.set(id, operation);
       void operation

@@ -1,3 +1,4 @@
+import { browserSession } from "../chatgpt/routes.js";
 import type { Request, Response, Router } from "express";
 import type { PluginContext } from "@termix-ssh/plugin-sdk/backend";
 import { createAiGate } from "../gating.js";
@@ -178,7 +179,15 @@ export function registerTaskRoutes(
       else {
         const id = parseId(body.providerId);
         const provider = id && (await deps.repository.findProvider(id, userId));
-        if (!provider || provider.providerType === "chatgpt") {
+        if (
+          provider &&
+          provider.providerType === "chatgpt" &&
+          (!browserSession(req) || !(await ctx.rbac.has("ops.use")))
+        )
+          return res.status(403).json({
+            error: "Choose the ChatGPT plan in Auto Ops as an operator.",
+          });
+        if (!provider) {
           return res.status(404).json({ error: "Provider not found" });
         }
         next.providerId = id;
@@ -405,7 +414,12 @@ export function registerTaskRoutes(
           name,
           description:
             typeof body.description === "string" ? body.description : null,
-          definition: automationDefinition(applied.config, presetId, title),
+          definition: automationDefinition(
+            applied.config,
+            presetId,
+            title,
+            ctx.pluginId,
+          ),
           enabled: body.enabled !== false,
           concurrencyPolicy: applied.config.concurrencyPolicy,
           maxRunSeconds: applied.config.maxRunSeconds,

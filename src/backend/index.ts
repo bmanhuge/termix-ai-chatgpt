@@ -1,3 +1,4 @@
+import { registerInvestigation } from "./tasks/operation.js";
 import { createExposureExplainer } from "./exposure/explain.js";
 import { createExposureRepository } from "./exposure/repository.js";
 import { createExposureService } from "./exposure/service.js";
@@ -42,7 +43,13 @@ export async function activate(ctx: PluginContext) {
   // Shared, so a refresh in settings reaches the chat too.
   const modelInfo = createModelInfoCache();
   registerAiRoutes(router, repository, ctx, modelInfo, sessions, cancel);
-  registerAgentRoutes(router, repository, ctx, await createAgentStore(ctx));
+  registerAgentRoutes(
+    router,
+    repository,
+    ctx,
+    await createAgentStore(ctx),
+    sessions,
+  );
   registerOpsRoutes(router, repository, ctx, modelInfo, sessions);
   registerUsageRoutes(router, repository, ctx);
 
@@ -60,6 +67,7 @@ export async function activate(ctx: PluginContext) {
     operations: ctx.operations,
   };
   const taskService = createTaskService({
+    sessions,
     ctx,
     repository,
     tasks,
@@ -69,6 +77,7 @@ export async function activate(ctx: PluginContext) {
   });
   registerTaskRoutes(router, ctx, { repository, tasks, toolDeps, running });
   ctx.services.provide("ai.tasks", taskService.service);
+  registerInvestigation(ctx, taskService.service);
   ctx.schedule.every(
     EXPIRY_CHECK_MS,
     () =>

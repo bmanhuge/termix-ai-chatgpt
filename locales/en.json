@@ -4,7 +4,7 @@
     "chooseModel": "Sign in and choose a ChatGPT model in provider settings",
     "emptyHint": "Ask about your setup. Review proposed changes before applying them.",
     "sendHint": "Up to eight model turns per message. History and tool results go to OpenAI.",
-    "add": "Give each ChatGPT account or workspace a unique label. Save, sign in, then choose a model. Only interactive AI Assistant messages can use this provider.",
+    "add": "Save a labeled account, sign in, then choose a model. Select the plan separately in Auto Ops or Codex to use it there.",
     "continue": "Continue with ChatGPT",
     "info": "When selected in AI Assistant, messages, history and tool results go to OpenAI and can use your ChatGPT plan or credits. Review your app limits in ChatGPT settings.",
     "using": "Using ChatGPT plan · changes require approval",
@@ -25,7 +25,18 @@
     "empty": "No models available for this account.",
     "welcome": "You’re using your ChatGPT plan",
     "gotIt": "Got it",
-    "revocation": "Signed out locally. Remote revocation was not confirmed. Disconnect the app in ChatGPT settings."
+    "revocation": "Signed out locally. Remote revocation was not confirmed. Disconnect the app in ChatGPT settings.",
+    "automation": "Selecting ChatGPT here allows scheduled and triggered investigations to send runbooks and host results to OpenAI and spend plan usage or credits.",
+    "investigate": "Investigate with ChatGPT Plan Ops",
+    "runbook": "Investigation instructions",
+    "title": "Report title",
+    "autonomy": "Mode (report or propose)",
+    "presetId": "Preset ID",
+    "automationId": "Automation ID ({{run.automationId}})",
+    "runId": "Run ID ({{run.id}})",
+    "triggerKind": "Trigger type",
+    "seconds": "Investigation time limit in seconds",
+    "agentUsage": "Codex sends prompts, code and tool output to OpenAI and may spend plan usage or credits. Use only a trusted host."
   },
   "permissions": {
     "use": {

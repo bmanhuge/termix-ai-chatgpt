@@ -14,7 +14,21 @@ Use Termix 26.12.0 or later over trusted HTTPS in a current browser. Use a serve
 4. The helper opens OpenAI in the default browser. Check the account and approve plan access. After the loopback redirect, enter the helper’s confirmation in that same settings panel and choose **Finish sign-in**. Complete pairing within five minutes. Never share either pairing code or paste OAuth tokens, API keys or callback URLs.
 5. Choose a default model from the account catalog. In the **AI** tab or floating assistant, explicitly select the labeled provider. Look for **Using ChatGPT plan** before sending. Start a new conversation if you want to exclude an earlier conversation’s history.
 
-Prompts, conversation history and tool results go to OpenAI. Termix retains conversation history. Read tools can send host details, snippets and automation definitions. Keep credentials out of these fields and prompts. The plan provider excludes the command history tool. Review each proposed action and its target before approving it. A failed or interrupted action may have had partial effects. Check the target before requesting another attempt. A message may use up to eight model turns. This provider excludes automatic compaction, direct CLI and shell execution, the separate terminal panel, remote coding agents and unattended tasks. Stop the run before closing the panel. The upstream sandbox can buffer streamed replies and delay cancellation of an in-flight call.
+Prompts, conversation history and tool results go to OpenAI. Termix retains conversation history. Read tools can send host details, snippets and automation definitions. Keep credentials out of these fields and prompts. The plan provider excludes the command history tool. Review each proposed action and its target before approving it. A failed or interrupted action may have had partial effects. Check the target before requesting another attempt. A message may use up to eight model turns. The interactive plan chat excludes automatic compaction, direct CLI and shell execution and the separate terminal side panel. Stop the run before closing the panel. The upstream sandbox can buffer streamed replies and delay cancellation of an in-flight call.
+
+## Scheduled tasks and incident response
+
+In **ChatGPT Plan Ops → Auto Ops**, explicitly choose your labeled ChatGPT provider and use its default model. This allows unattended use of that plan. A signed-out, paused or unavailable plan stops the task. Automatic provider selection skips ChatGPT.
+
+Choose a scheduled preset such as Daily patrol or an event preset such as host-down triage. Check the trigger, runbook, and target hosts before enabling it. An automation runs one investigation per selected host. Report mode permits read-only investigation. Propose mode also prepares changes for approval. Task budgets and rate limits apply. An operation dry run spends no plan usage.
+
+For a custom automation, use **Investigate with ChatGPT Plan Ops** as the action. Select hosts and supply a runbook. The bundled AI task step targets the original assistant. Existing automations are unchanged.
+
+## Remote coding with Codex
+
+Enable the staging assistant in the target host settings, open the host's coding agents, choose **Codex**, select the plan provider, and review the model and absolute working directory. Use a trusted host with the Codex runtime, Node.js and SSH loopback forwarding. The remote runtime receives a temporary proxy credential scoped to this session. Termix handles OAuth renewal. The agent can read and modify files as the SSH user. Review command approvals and stop the session when finished.
+
+Codex uses the streaming Responses protocol. Pi, Claude Code and OpenCode use other protocols in this plugin. Plan usage is unavailable for those runtimes. See [preview limits](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) for unsupported tools and input fields.
 
 ## Manage access
 

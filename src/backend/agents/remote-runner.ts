@@ -117,8 +117,8 @@ async function start(c) {
     await launch(args,{ANTHROPIC_BASE_URL:base,ANTHROPIC_API_KEY:token,ANTHROPIC_AUTH_TOKEN:'',CLAUDE_CONFIG_DIR:dir,DISABLE_UPDATES:'1',DISABLE_AUTOUPDATER:'1'});
   }
   if(c.agent==='codex') {
-    await launch(['app-server','-c','model_provider="termix"','-c','model_providers.termix.name="Termix"','-c','model_providers.termix.base_url='+JSON.stringify(base+'/v1'),'-c','model_providers.termix.env_key="TERMIX_AGENT_TOKEN"','-c','model_providers.termix.wire_api="responses"'],{CODEX_HOME:dir,TERMIX_AGENT_TOKEN:token});
-    await request('initialize',{clientInfo:{name:'termix',version:'1.0.0'}});send({method:'initialized'});
+    await launch(['app-server','-c','model_provider="termix"','-c','model_providers.termix.name="Termix"','-c','model_providers.termix.base_url='+JSON.stringify(base+'/v1'),'-c','model_providers.termix.env_key="TERMIX_AGENT_TOKEN"','-c','model_providers.termix.wire_api="responses"','-c','model_providers.termix.supports_websockets=false','-c','model_providers.termix.requires_openai_auth=false'],{CODEX_HOME:dir,TERMIX_AGENT_TOKEN:token});
+    await request('initialize',{clientInfo:{name:'termix',title:'Termix AI Assistant',version:'1.0.0'}});send({method:'initialized'});
     const result=await request(c.nativeId?'thread/resume':'thread/start',{...(c.nativeId?{threadId:c.nativeId}:{}),cwd:c.cwd,model:c.model,approvalPolicy:'untrusted',sandbox:'workspace-write'});
     nativeId=result.thread.id;emit('native','',{nativeId});
   }

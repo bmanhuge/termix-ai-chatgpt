@@ -123,7 +123,32 @@ export function automationDefinition(
   config: PresetConfig,
   presetId: string,
   title: string,
+  pluginId = "ai",
 ) {
+  // The built-in ai_task step always dispatches to the bundled assistant.
+  if (pluginId !== "ai")
+    return {
+      version: 1,
+      trigger: config.trigger,
+      steps: [
+        {
+          id: "ai-task",
+          type: "operation",
+          actionId: pluginId + ".investigate",
+          hostSelector: config.hostSelector,
+          input: {
+            runbook: config.runbook,
+            title,
+            autonomy: config.autonomy,
+            presetId,
+            automationId: "{{run.automationId}}",
+            runId: "{{run.id}}",
+            triggerKind: config.trigger.kind,
+            seconds: String(config.maxRunSeconds),
+          },
+        },
+      ],
+    };
   return {
     version: 1,
     trigger: config.trigger,
