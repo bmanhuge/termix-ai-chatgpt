@@ -1,0 +1,45 @@
+{
+  "registry": "staging",
+  "name": "ChatGPT plan staging",
+  "publicKey": "8y45Ni85JKxSSfnUSvPV0dzwUdx1I32F9b59uPtXh+8=",
+  "plugins": [
+    {
+      "id": "aiplan",
+      "name": "ChatGPT Plan (staging)",
+      "author": "Termix contributors (unofficial build)",
+      "description": "An AI assistant that reads your setup and proposes changes for you to approve.",
+      "versions": [
+        {
+          "version": "1.4.6",
+          "engine": {
+            "termix": ">=26.12.0",
+            "api": "^2.0.0"
+          },
+          "capabilities": [
+            "hosts:read",
+            "hosts:write",
+            "credentials:use",
+            "ssh:connect",
+            "db:own",
+            "secrets:own",
+            "network:outbound",
+            "notify:send",
+            "network:serve",
+            "ui:surface",
+            "users:impersonate",
+            "users:read",
+            "events:core",
+            "process:spawn",
+            "operations:invoke",
+            "network:sockets",
+            "files:own"
+          ],
+          "size": 3807504,
+          "url": "https://raw.githubusercontent.com/bmanhuge/termix-ai-chatgpt/feat/chatgpt-plan/staging/aiplan-1.4.6.tmxplug",
+          "sha256": "da455ca31c4e5d4cb21444be5db145e4cd51070c365fff15857d25c26f8c739f",
+          "signature": "jT819DmuQ2S67+GMkq9lpC0/k5bnieg889OnnJbWKFWBLaOPQfgcESn8soJU53eiCBBDOvPGJ5yMt4UWjKqGBQ=="
+        }
+      ]
+    }
+  ]
+}
