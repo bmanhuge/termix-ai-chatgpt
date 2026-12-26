@@ -185,6 +185,7 @@ try {
   );
   const release = {
     version: manifest.version,
+    api: manifest.engine.api,
     engine: manifest.engine,
     capabilities: manifest.capabilities,
     size: bytes.length,
